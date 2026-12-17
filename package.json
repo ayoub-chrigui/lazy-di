@@ -1,6 +1,6 @@
 {
   "name": "@lazy-di/core",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "Zero-ceremony dependency injection for TypeScript",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

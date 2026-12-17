@@ -1,3 +1,12 @@
+import { INJECT_ALL_SYMBOL } from "../symbols";
+import { AbstractConstructor } from "../types";
+
+export function getCollectionTokens(
+  paramTypes: unknown[],
+): Partial<Record<number, AbstractConstructor>> {
+  return Reflect.getOwnMetadata(INJECT_ALL_SYMBOL, paramTypes) ?? {};
+}
+
 export const ensureReflectMetadataIsLoaded = () => {
   if (typeof Reflect.getMetadata !== "function")
     throw new Error(

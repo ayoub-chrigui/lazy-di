@@ -270,7 +270,7 @@ When `when` evaluates to `false`, the decorator is a no-op — the class is not 
 
 ## Collection injection
 
-When multiple classes share the same abstract class, use `@RegisterAs()` to register them as a collection, then retrieve all members with `getMembersOf()`.
+Use `@RegisterAs()` to add classes to a collection and `@InjectAll()` to receive their instances in a constructor.
 
 ```typescript
 @Abstract()
@@ -286,14 +286,32 @@ class SendEmailOnUserRegistered extends EventHandler { ... }
 @RegisterAs(EventHandler)
 class CreateAuditLogOnUserRegistered extends EventHandler { ... }
 
-// Dispatch to all handlers
+@Injectable()
+class EventDispatcher {
+  constructor(@InjectAll(EventHandler) private handlers: EventHandler[]) {}
+
+  dispatch(event: DomainEvent) {
+    for (const handler of this.handlers) {
+      handler.handle(event);
+    }
+  }
+}
+
+container.get(EventDispatcher).dispatch(event);
+```
+
+`@InjectAll(EventHandler)` resolves members in registration order through the current container. Each member keeps its own scope and respects child container overrides. An empty collection injects `[]`.
+
+The token must be decorated with `@Abstract()` and the constructor parameter must be an array. TypeScript erases the array element type at runtime, so the decorator argument determines which collection to inject.
+
+To control when each member is resolved, use `getMembersOf()` to retrieve the constructors.
+
+```typescript
 const handlers = container.getMembersOf(EventHandler);
 for (const Handler of handlers) {
   container.get(Handler).handle(event);
 }
 ```
-
-`getMembersOf()` returns an array of constructors, not instances. This is intentional — resolving each class individually lets the container respect each class's own scope. A handler registered as singleton will be reused; a transient one will get a fresh instance each time.
 
 ---
 
@@ -388,12 +406,13 @@ lazy-di throws descriptive errors at the point of misconfiguration, not silently
 
 ### Decorators
 
-| Decorator                               | Target         | Description                                                      |
-| --------------------------------------- | -------------- | ---------------------------------------------------------------- |
-| `@Injectable({ scope? })`               | Concrete class | Marks the class as resolvable. Scope is `transient` by default.  |
-| `@Abstract()`                           | Abstract class | Marks the class as a valid injection token.                      |
-| `@Implements(AbstractClass, { when? })` | Concrete class | Registers the class as the implementation of an abstract class.  |
-| `@RegisterAs(AbstractClass)`            | Concrete class | Registers the class as a member of an abstract class collection. |
+| Decorator                               | Target                | Description                                                      |
+| --------------------------------------- | --------------------- | ---------------------------------------------------------------- |
+| `@Injectable({ scope? })`               | Concrete class        | Marks the class as resolvable. Scope is `transient` by default.  |
+| `@Abstract()`                           | Abstract class        | Marks the class as a valid injection token.                      |
+| `@Implements(AbstractClass, { when? })` | Concrete class        | Registers the class as the implementation of an abstract class.  |
+| `@RegisterAs(AbstractClass)`            | Concrete class        | Registers the class as a member of an abstract class collection. |
+| `@InjectAll(AbstractClass)`             | Constructor parameter | Injects an array of resolved collection members.                 |
 
 ---
 

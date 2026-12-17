@@ -1,9 +1,13 @@
-import { ensureReflectMetadataIsLoaded } from "./helpers/reflectMetadata";
+import {
+  ensureReflectMetadataIsLoaded,
+  getCollectionTokens,
+} from "./helpers/reflectMetadata";
 import { validateParamTypes } from "./helpers/validateParams";
 import {
   IMPLEMENTS_SYMBOL,
   ABSTRACT_SYMBOL,
   INJECTABLE_SYMBOL,
+  INJECT_ALL_SYMBOL,
   SCOPE_SYMBOL,
   MEMBERS_SYMBOL,
 } from "./symbols";
@@ -52,6 +56,29 @@ export const Abstract =
     ensureReflectMetadataIsLoaded();
 
     Reflect.defineMetadata(ABSTRACT_SYMBOL, true, constructor);
+  };
+
+export const InjectAll =
+  (abstractClass: AbstractConstructor) =>
+  (target: AbstractConstructor, _key: undefined, index: number) => {
+    ensureReflectMetadataIsLoaded();
+
+    if (!Reflect.getOwnMetadata(ABSTRACT_SYMBOL, abstractClass))
+      throw new Error(
+        `${abstractClass.name} must be decorated with @Abstract() before it can be used with @InjectAll().`,
+      );
+
+    const params = Reflect.getOwnMetadata("design:paramtypes", target);
+    if (params === undefined)
+      throw new Error(
+        `[${target.name}] @InjectAll() requires constructor metadata. Enable emitDecoratorMetadata.`,
+      );
+
+    Reflect.defineMetadata(
+      INJECT_ALL_SYMBOL,
+      { ...getCollectionTokens(params), [index]: abstractClass },
+      params,
+    );
   };
 
 export const RegisterAs =

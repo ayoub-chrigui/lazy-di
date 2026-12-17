@@ -1,3 +1,4 @@
+import { getCollectionTokens } from "./helpers/reflectMetadata";
 import { scanFiles, ScannerOptions, ScanResult } from "./scanner";
 import {
   IMPLEMENTS_SYMBOL,
@@ -129,7 +130,14 @@ export class Container {
 
     if (params === undefined) return new dependency();
 
-    const dependencies = params.map((param: any) => this.get(param));
+    const collections = getCollectionTokens(params);
+    const dependencies = params.map((param: AnyConstructor, index: number) => {
+      const collection = collections[index];
+      if (collection) {
+        return this.getMembersOf(collection).map((member) => this.get(member));
+      }
+      return this.get(param);
+    });
 
     return new dependency(...dependencies);
   }

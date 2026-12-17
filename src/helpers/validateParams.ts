@@ -1,4 +1,5 @@
 import { Constructor } from "../types";
+import { getCollectionTokens } from "./reflectMetadata";
 
 const UNRESOLVABLE_TOKENS = new Set<unknown>([
   // Primitives
@@ -25,9 +26,18 @@ const UNRESOLVABLE_TOKENS = new Set<unknown>([
 export function validateParamTypes(target: Constructor): void {
   const paramTypes: unknown[] =
     Reflect.getMetadata("design:paramtypes", target) ?? [];
+  const collections = getCollectionTokens(paramTypes);
 
   for (let i = 0; i < paramTypes.length; i++) {
     const token = paramTypes[i];
+
+    if (collections[i]) {
+      if (token !== Array)
+        throw new Error(
+          `[${target.name}] @InjectAll() requires an array at parameter index ${i}.`,
+        );
+      continue;
+    }
 
     if (token === undefined) {
       throw new Error(
