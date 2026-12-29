@@ -1,6 +1,8 @@
 import {
   ensureReflectMetadataIsLoaded,
   getCollectionTokens,
+  getOptionalParams,
+  getOwnParamTypes,
 } from "./helpers/reflectMetadata";
 import { validateParamTypes } from "./helpers/validateParams";
 import {
@@ -8,6 +10,7 @@ import {
   ABSTRACT_SYMBOL,
   INJECTABLE_SYMBOL,
   INJECT_ALL_SYMBOL,
+  OPTIONAL_SYMBOL,
   SCOPE_SYMBOL,
   MEMBERS_SYMBOL,
 } from "./symbols";
@@ -58,6 +61,24 @@ export const Abstract =
     Reflect.defineMetadata(ABSTRACT_SYMBOL, true, constructor);
   };
 
+export const Optional =
+  () =>
+  <T extends AbstractConstructor, I extends number>(
+    target: T,
+    _key: undefined,
+    // Check whether this argument can be omitted, not just passed undefined.
+    index: I & ({} extends Pick<ConstructorParameters<T>, I> ? unknown : never),
+  ) => {
+    ensureReflectMetadataIsLoaded();
+
+    const params = getOwnParamTypes(target, "Optional");
+    Reflect.defineMetadata(
+      OPTIONAL_SYMBOL,
+      [...getOptionalParams(params), index],
+      params,
+    );
+  };
+
 export const InjectAll =
   (abstractClass: AbstractConstructor) =>
   (target: AbstractConstructor, _key: undefined, index: number) => {
@@ -68,12 +89,7 @@ export const InjectAll =
         `${abstractClass.name} must be decorated with @Abstract() before it can be used with @InjectAll().`,
       );
 
-    const params = Reflect.getOwnMetadata("design:paramtypes", target);
-    if (params === undefined)
-      throw new Error(
-        `[${target.name}] @InjectAll() requires constructor metadata. Enable emitDecoratorMetadata.`,
-      );
-
+    const params = getOwnParamTypes(target, "InjectAll");
     Reflect.defineMetadata(
       INJECT_ALL_SYMBOL,
       { ...getCollectionTokens(params), [index]: abstractClass },

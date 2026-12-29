@@ -1,4 +1,4 @@
-import { getCollectionTokens } from "./helpers/reflectMetadata";
+import { getCollectionTokens, getOptionalParams } from "./helpers/reflectMetadata";
 import { scanFiles, ScannerOptions, ScanResult } from "./scanner";
 import {
   IMPLEMENTS_SYMBOL,
@@ -36,17 +36,25 @@ export class Container {
   }
 
   get<T extends AnyConstructor>(dependency: T): InstanceType<T> {
-    const isAbstract = !this.isConcrete(dependency);
-    if (isAbstract) {
+    return this.resolve(dependency, false)!;
+  }
+
+  private resolve<T extends AnyConstructor>(
+    dependency: T,
+    optional: boolean,
+  ): InstanceType<T> | undefined {
+    if (!this.isConcrete(dependency)) {
       const implementation = Reflect.getOwnMetadata(
         IMPLEMENTS_SYMBOL,
         dependency,
       );
 
-      if (!implementation)
+      if (!implementation) {
+        if (optional) return undefined;
         throw new Error(
           `Cannot resolve dependency ${dependency.name}. No implementation found.`,
         );
+      }
 
       return this.get(implementation);
     }
@@ -55,10 +63,12 @@ export class Container {
     if (cachedInstance !== undefined) return cachedInstance;
 
     const isInjectable = Reflect.getOwnMetadata(INJECTABLE_SYMBOL, dependency);
-    if (!isInjectable)
+    if (!isInjectable) {
+      if (optional) return undefined;
       throw new Error(
         `Cannot resolve dependency ${dependency.name}. Make sure it is decorated with @Injectable().`,
       );
+    }
 
     const instance = this.initiateDependency(dependency);
 
@@ -131,12 +141,13 @@ export class Container {
     if (params === undefined) return new dependency();
 
     const collections = getCollectionTokens(params);
+    const optional = getOptionalParams(params);
     const dependencies = params.map((param: AnyConstructor, index: number) => {
       const collection = collections[index];
       if (collection) {
         return this.getMembersOf(collection).map((member) => this.get(member));
       }
-      return this.get(param);
+      return this.resolve(param, optional.includes(index));
     });
 
     return new dependency(...dependencies);

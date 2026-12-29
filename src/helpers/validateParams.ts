@@ -1,5 +1,5 @@
 import { Constructor } from "../types";
-import { getCollectionTokens } from "./reflectMetadata";
+import { getCollectionTokens, getOptionalParams } from "./reflectMetadata";
 
 const UNRESOLVABLE_TOKENS = new Set<unknown>([
   // Primitives
@@ -32,6 +32,10 @@ export function validateParamTypes(target: Constructor): void {
     const token = paramTypes[i];
 
     if (collections[i]) {
+      if (getOptionalParams(paramTypes).includes(i))
+        throw new Error(
+          `[${target.name}] @Optional() cannot be combined with @InjectAll() at parameter index ${i}.`,
+        );
       if (token !== Array)
         throw new Error(
           `[${target.name}] @InjectAll() requires an array at parameter index ${i}.`,

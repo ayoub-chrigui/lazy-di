@@ -268,6 +268,34 @@ When `when` evaluates to `false`, the decorator is a no-op — the class is not 
 
 ---
 
+## Optional dependencies
+
+Use `@Optional()` on a constructor parameter marked with `?` or given an explicitly typed default value.
+
+```typescript
+import { Abstract, Injectable, Optional } from "@lazy-di/core";
+
+@Abstract()
+abstract class Logger {
+  abstract log(message: string): void;
+}
+
+@Injectable()
+class Service {
+  constructor(@Optional() private logger?: Logger) {}
+
+  run() {
+    this.logger?.log("Starting");
+  }
+}
+```
+
+The container passes `undefined` when an abstract token has no implementation or a concrete class has neither `@Injectable()` nor a constant binding. A default value then takes effect, for example `constructor(@Optional() logger: Logger = console) {}`. Keep the type annotation so TypeScript emits the injection token.
+
+Registered implementations must resolve successfully. Constructor errors and missing required dependencies still throw. Use `@InjectAll()` alone for collections, since an empty collection already resolves to `[]`.
+
+---
+
 ## Collection injection
 
 Use `@RegisterAs()` to add classes to a collection and `@InjectAll()` to receive their instances in a constructor.
@@ -412,6 +440,7 @@ lazy-di throws descriptive errors at the point of misconfiguration, not silently
 | `@Abstract()`                           | Abstract class        | Marks the class as a valid injection token.                      |
 | `@Implements(AbstractClass, { when? })` | Concrete class        | Registers the class as the implementation of an abstract class.  |
 | `@RegisterAs(AbstractClass)`            | Concrete class        | Registers the class as a member of an abstract class collection. |
+| `@Optional()`                           | Constructor parameter | Injects `undefined` when the dependency is absent.               |
 | `@InjectAll(AbstractClass)`             | Constructor parameter | Injects an array of resolved collection members.                 |
 
 ---

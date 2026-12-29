@@ -1,5 +1,21 @@
-import { INJECT_ALL_SYMBOL } from "../symbols";
+import { INJECT_ALL_SYMBOL, OPTIONAL_SYMBOL } from "../symbols";
 import { AbstractConstructor } from "../types";
+
+export function getOwnParamTypes(
+  target: AbstractConstructor,
+  decorator: string,
+): unknown[] {
+  const params = Reflect.getOwnMetadata("design:paramtypes", target);
+  if (params === undefined)
+    throw new Error(
+      `[${target.name}] @${decorator}() requires constructor metadata. Enable emitDecoratorMetadata.`,
+    );
+  return params;
+}
+
+export function getOptionalParams(paramTypes: unknown[]): readonly number[] {
+  return Reflect.getOwnMetadata(OPTIONAL_SYMBOL, paramTypes) ?? [];
+}
 
 export function getCollectionTokens(
   paramTypes: unknown[],
